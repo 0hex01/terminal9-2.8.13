@@ -175,6 +175,10 @@ def lease_writer_pane_flags(lease):
                         if line.startswith("flags:")), 8)
                 if mode & os.O_ACCMODE != os.O_WRONLY:
                     continue
+                # Several processes can hold the write end (fd inheritance
+                # at fork). Merge declarations from every holder: a pane
+                # cannot inject fds into another process, so each holder's
+                # environ is still only its own exec-time declaration.
                 if os.path.basename(os.readlink(
                         f"/proc/{pid}/exe")) in PLUGIN_WINDOW_BINS:
                     flags["plugin"] = True
@@ -188,7 +192,6 @@ def lease_writer_pane_flags(lease):
                         flags["gate"] = True
                     elif field == b"TERMINAL9_PANE_GATE=off":
                         flags["gate"] = False
-                return flags
             except (OSError, StopIteration, ValueError):
                 continue
     return flags
